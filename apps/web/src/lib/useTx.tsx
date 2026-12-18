@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useAccount, usePublicClient, useWriteContract } from 'wagmi';
+import { useToast } from '../components/Toast';
 import { explorer } from './config';
 import { decodeError } from './errors';
 
@@ -13,52 +14,39 @@ export interface TxRequest {
   args?: any[];
 }
 
-type State = { status: 'idle' | 'wallet' | 'mining' | 'done' | 'error'; hash?: string; error?: string };
-
-/** simulate (so reverts decode nicely) -> wallet prompt -> wait for receipt -> refresh data. */
-export function useTx(onSuccess?: () => void) {
+/** simulate (so reverts decode nicely) -> wallet prompt -> wait for receipt -> refresh data. Progress shows as a toast. */
+export function useTx(onSuccess?: () => void, title = 'Transaction') {
   const { address } = useAccount();
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
   const qc = useQueryClient();
-  const [state, setState] = useState<State>({ status: 'idle' });
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
 
   async function send(req: TxRequest) {
     if (!address || !publicClient) {
-      setState({ status: 'error', error: 'Connect your wallet first.' });
+      toast.push({ kind: 'error', title: 'Connect your wallet first' });
       return;
     }
+    const id = toast.push({ kind: 'pending', title, body: 'Confirm in your wallet' });
+    setBusy(true);
     try {
-      setState({ status: 'wallet' });
       const { request } = await publicClient.simulateContract({ ...req, account: address } as never);
       const hash = await writeContractAsync(request as never);
-      setState({ status: 'mining', hash });
+      toast.update(id, { body: 'Waiting for confirmation…', href: explorer('tx', hash) });
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
-      if (receipt.status !== 'success') throw new Error('Transaction failed on-chain.');
-      setState({ status: 'done', hash });
+      if (receipt.status !== 'success') throw new Error('The transaction failed on-chain.');
+      toast.update(id, { kind: 'success', title: `${title} done`, body: undefined }, 7000);
       await qc.invalidateQueries();
       // The indexer trails the chain by a few blocks; refresh again shortly.
       setTimeout(() => qc.invalidateQueries(), 8000);
       onSuccess?.();
     } catch (err) {
-      setState({ status: 'error', error: decodeError(err) });
+      toast.update(id, { kind: 'error', title: `${title} failed`, body: decodeError(err), href: null }, 10000);
+    } finally {
+      setBusy(false);
     }
   }
 
-  const busy = state.status === 'wallet' || state.status === 'mining';
-  return { send, state, busy, reset: () => setState({ status: 'idle' }) };
-}
-
-export function TxStatus({ state }: { state: State }): ReactNode {
-  if (state.status === 'idle') return null;
-  const link = state.hash ? explorer('tx', state.hash) : null;
-  const tx = link ? (
-    <a href={link} target="_blank" rel="noreferrer">
-      view tx
-    </a>
-  ) : null;
-  if (state.status === 'wallet') return <p className="muted">Confirm in your wallet…</p>;
-  if (state.status === 'mining') return <p className="muted">Waiting for confirmation… {tx}</p>;
-  if (state.status === 'done') return <p className="ok">Done. {tx}</p>;
-  return <p className="err">{state.error}</p>;
+  return { send, busy };
 }
