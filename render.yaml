@@ -1,0 +1,36 @@
+# Render Blueprint: New + > Blueprint, pick this repo. Fill the "sync: false" values when prompted.
+services:
+  - type: web
+    name: hdv-indexer
+    runtime: docker
+    dockerfilePath: ./apps/indexer/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NETWORK
+        value: sepolia
+      - key: RPC_URL
+        value: https://ethereum-sepolia-rpc.publicnode.com
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: BATCH_SIZE
+        value: "1000"
+  - type: web
+    name: hdv-web
+    runtime: static
+    buildCommand: npm install && npm run build:web
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: VITE_CHAIN
+        value: sepolia
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_RPC_URL
+        value: https://ethereum-sepolia-rpc.publicnode.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

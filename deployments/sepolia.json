@@ -1,0 +1,16 @@
+{
+  "deployed": true,
+  "name": "sepolia",
+  "chainId": 11155111,
+  "startBlock": 12362240,
+  "deployer": "0xb0232C51Dc1e8ec74E19c061CDB04D4122423ce8",
+  "contracts": {
+    "usdc": "0x45748FE280Bb94D116ed3Ca6273254280A87fD6B",
+    "registry": "0xB5EA5b8c602caA67FEE0a800C46e9BD7457318CC",
+    "nft": "0x02d2408731865cB20456394f542244f7d8269e7F",
+    "sale": "0xcc00AC8A0E2b1570Eb163D30ce6CF4f261a91052",
+    "factory": "0x620C0A38cDA259F20Cf9EA96a78ff522CEEDfF9b",
+    "vault": "0x362E330Cbe99f39f77aAF6bC58Bc138e6c1B3405"
+  },
+  "defaultProgramId": 1
+}

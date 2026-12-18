@@ -1,0 +1,20 @@
+{
+  "name": "home-deposit-vault",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "abis": "node scripts/export-abis.mjs",
+    "contracts:build": "forge build",
+    "contracts:test": "forge test -vv",
+    "deploy:base-sepolia": "bash scripts/deploy.sh base-sepolia",
+    "deploy:anvil": "bash scripts/deploy.sh anvil",
+    "dev:indexer": "npm run dev -w @hdv/indexer",
+    "dev:web": "npm run dev -w @hdv/web",
+    "build:web": "npm run build -w @hdv/web",
+    "build:indexer": "npm run build -w @hdv/indexer",
+    "typecheck": "npm run typecheck -w @hdv/abis -w @hdv/indexer -w @hdv/web",
+    "db:up": "docker compose up -d mongo"
+  }
+}
